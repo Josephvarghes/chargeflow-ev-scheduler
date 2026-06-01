@@ -23,11 +23,11 @@ cd chargeflow-ev-scheduler
 python -m venv .venv
 source .venv/bin/activate  # On Windows: .venv\Scripts\activate
 
-# Install required dependencies (Pydantic v2)
+# Install required dependencies (Pydantic v2 & Streamlit)
 pip install -r requirements.txt
 ```
 
-### 2. Run Scenario Validation
+### 2. Run Scenario Ingestion & Validation
 
 We provide a pre-packaged verification script `validate_scenario.py` that loads and validates the base configuration scenario, auto-compiles the JSON Schema, and showcases robustness under schema failure test cases.
 
@@ -41,6 +41,52 @@ Upon execution, the script will:
 * Load and structurally parse the `scenario_1.json` data configuration.
 * Compile the underlying Python Pydantic models into a portable IDE-compatible schema file named `schema.json`.
 * Intentionally execute standard schema error tests to demonstrate how incorrect parameters (negative weights, wrong operators, incorrect departure timestamp syntax, or disconnected segment topologies) are captured and reported.
+
+### 3. Run Core Simulation Demo
+
+To see the discrete event scheduler in action from the terminal, execute the demo script `run_scheduler_demo.py`. This script runs the scheduler on the default `scenario_1.json` dataset and pretty-prints the chronological timeline of every bus and charging station:
+
+```bash
+python run_scheduler_demo.py
+```
+
+This console execution will outputs:
+- **Per-Bus Journey Timelines**: Step-by-step arrivals, queue times, charge events, and departure times.
+- **Per-Station Charging Logs**: Sequential history of all vehicles that charged at A, B, C, and D, detailing their exact queue wait durations.
+
+### 4. Run Streamlit UI Dashboard
+
+For an interactive, visual dashboard experience, you can run the Streamlit application:
+
+```bash
+streamlit run app.py
+```
+
+This starts a local web server (usually at `http://localhost:8501`) providing:
+* **Interactive Scenario Selector**: Dropdown selector to swap on-the-fly between all **5 pre-defined scenarios** described in `project_spec.md`.
+* **Parameter Inspector**: Expandable drawer exposing the loaded system weights, velocity/battery physical constants, segments topology, and initial fleet schedules.
+* **Per-Bus Timetable Reports**: Tabular list of fleet journey completions, along with a selector to drill down into the chronological stops sequence for any specific bus.
+* **Per-Station Queue Histories**: Clean tabbed containers displaying the chronological order of charging actions at bottleneck stations A, B, C, and D.
+
+---
+
+## 🧠 Core Scheduling & Contention Heuristics
+
+Rather than using complex external mathematical solvers, the scheduler utilizes a **custom minute-by-minute chronological heuristic engine** optimized for electric vehicle properties:
+
+### 1. Hard Range Constraints (`_check_range_validity`)
+At every intermediate stop, a bus evaluates if it has enough remaining battery capacity to reach the next station. If its current battery is less than the segment distance, the bus is **forced** to charge, bypassing optional scoring evaluations.
+
+### 2. Extensible Charging Scoring Heuristic (`calculate_station_score`)
+If a bus has enough capacity to bypass the current station, it evaluates whether optional charging is recommended to avoid downstream bottleneck queues. The score is computed using the scenario's tunable weights:
+* **`weight_individual`**: Penalizes immediate queue waiting at the current station.
+* **`weight_operator`**: Implements a spacing penalty if other buses of the same operator (e.g., KPN, Freshbus) are already waiting at this station, preventing operator clustering.
+* **`weight_overall`**: Balances network loads by comparing the current station's queue length to the estimated congestion at the next station in its route sequence.
+
+### 3. Contention Resolution Heuristic (`_resolve_queue_contention`)
+When multiple buses wait in the queue at a station, the scheduler prioritizes charger allocation based on a combined priority score:
+$$\text{Priority Score} = \text{Battery Urgency} + \text{Wait Time} \cdot w_{\text{individual}} + \text{Alternation Incentive} \cdot w_{\text{operator}} + \text{Remaining Journey Progress} \cdot w_{\text{overall}}$$
+This prioritization safeguards depleted vehicles while ensuring fairness across operators and optimizing overall system throughput.
 
 ---
 
