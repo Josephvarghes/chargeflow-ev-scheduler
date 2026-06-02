@@ -1,0 +1,229 @@
+{
+  "$defs": {
+    "Bus": {
+      "description": "A single bus in the fleet, along with its properties and initial departure details.",
+      "properties": {
+        "id": {
+          "description": "Unique identifier for the bus.",
+          "title": "Id",
+          "type": "string"
+        },
+        "operator": {
+          "description": "The fleet operator owning the bus. Must be 'kpn', 'freshbus', or 'flixbus'.",
+          "enum": [
+            "kpn",
+            "freshbus",
+            "flixbus"
+          ],
+          "title": "Operator",
+          "type": "string"
+        },
+        "direction": {
+          "description": "The direction of travel (e.g., 'Bengaluru->Kochi' or 'Kochi->Bengaluru').",
+          "title": "Direction",
+          "type": "string"
+        },
+        "departure_time": {
+          "description": "The initial departure time of the bus (format 'HH:MM', e.g., '19:00').",
+          "title": "Departure Time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "operator",
+        "direction",
+        "departure_time"
+      ],
+      "title": "Bus",
+      "type": "object"
+    },
+    "PhysicalConstants": {
+      "description": "Physical attributes and limits of the bus fleet and network.",
+      "properties": {
+        "battery_max_range_km": {
+          "default": 240.0,
+          "description": "Maximum travel range of a bus on a 100% full battery charge (in kilometers).",
+          "title": "Battery Max Range Km",
+          "type": "number"
+        },
+        "charging_duration_minutes": {
+          "default": 25.0,
+          "description": "Fixed duration to replenish a bus's battery to exactly 100% (in minutes).",
+          "title": "Charging Duration Minutes",
+          "type": "number"
+        },
+        "bus_velocity_km_h": {
+          "default": 60.0,
+          "description": "Uniform speed across all buses in the network (in km/h).",
+          "title": "Bus Velocity Km H",
+          "type": "number"
+        }
+      },
+      "title": "PhysicalConstants",
+      "type": "object"
+    },
+    "RouteSegment": {
+      "description": "Represents a directed link between two consecutive stops on the network route.",
+      "properties": {
+        "from_stop": {
+          "description": "Name of the starting stop of the segment.",
+          "title": "From Stop",
+          "type": "string"
+        },
+        "to_stop": {
+          "description": "Name of the ending stop of the segment.",
+          "title": "To Stop",
+          "type": "string"
+        },
+        "distance_km": {
+          "description": "Distance between the two stops in kilometers.",
+          "title": "Distance Km",
+          "type": "number"
+        }
+      },
+      "required": [
+        "from_stop",
+        "to_stop",
+        "distance_km"
+      ],
+      "title": "RouteSegment",
+      "type": "object"
+    },
+    "RuleConfig": {
+      "description": "Represents an arbitrary scheduling rule or constraint configured via data.",
+      "properties": {
+        "rule_id": {
+          "description": "Unique identifier of the rule (e.g., 'time_of_day_electricity').",
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "enabled": {
+          "default": true,
+          "description": "Whether this rule is active in the current run.",
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "parameters": {
+          "additionalProperties": true,
+          "description": "Arbitrary parameters required by the rule, allowing dynamic extension.",
+          "title": "Parameters",
+          "type": "object"
+        }
+      },
+      "required": [
+        "rule_id"
+      ],
+      "title": "RuleConfig",
+      "type": "object"
+    },
+    "StationConfig": {
+      "description": "Configuration for an individual station on the network.",
+      "properties": {
+        "name": {
+          "description": "Name of the station (e.g. 'A', 'B', 'Bengaluru').",
+          "title": "Name",
+          "type": "string"
+        },
+        "charger_capacity": {
+          "description": "Number of physical chargers installed at this station.",
+          "title": "Charger Capacity",
+          "type": "integer"
+        },
+        "is_endpoint": {
+          "default": false,
+          "description": "True if the station is an endpoint (depot) with infinite capacity and no bottleneck.",
+          "title": "Is Endpoint",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "charger_capacity"
+      ],
+      "title": "StationConfig",
+      "type": "object"
+    },
+    "WeightConfig": {
+      "description": "Tunable weights for the scheduling optimizer.\nControls the trade-offs between different scheduling priorities.",
+      "properties": {
+        "weight_individual": {
+          "default": 1.0,
+          "description": "Weight for minimizing individual bus wait times at charging stations.",
+          "title": "Weight Individual",
+          "type": "number"
+        },
+        "weight_operator": {
+          "default": 1.0,
+          "description": "Weight for ensuring smooth, group-level operations for each operator's fleet.",
+          "title": "Weight Operator",
+          "type": "number"
+        },
+        "weight_overall": {
+          "default": 1.0,
+          "description": "Weight for minimizing overall elapsed transit time across the entire fleet.",
+          "title": "Weight Overall",
+          "type": "number"
+        }
+      },
+      "title": "WeightConfig",
+      "type": "object"
+    }
+  },
+  "description": "A full simulation scenario, packaging weights, constants, route topology,\nstation resources, the fleet, and rule sets.",
+  "properties": {
+    "scenario_name": {
+      "description": "Descriptive name of the simulation scenario.",
+      "title": "Scenario Name",
+      "type": "string"
+    },
+    "weights": {
+      "$ref": "#/$defs/WeightConfig",
+      "description": "Tunable objective weights."
+    },
+    "physical_constants": {
+      "$ref": "#/$defs/PhysicalConstants",
+      "description": "Physical simulation constraints."
+    },
+    "route_topology": {
+      "description": "Ordered sequence of stops and distances representing the route topology.",
+      "items": {
+        "$ref": "#/$defs/RouteSegment"
+      },
+      "title": "Route Topology",
+      "type": "array"
+    },
+    "stations": {
+      "description": "All stations defined in the simulation space.",
+      "items": {
+        "$ref": "#/$defs/StationConfig"
+      },
+      "title": "Stations",
+      "type": "array"
+    },
+    "fleet": {
+      "description": "The active fleet of buses scheduled to run in this scenario.",
+      "items": {
+        "$ref": "#/$defs/Bus"
+      },
+      "title": "Fleet",
+      "type": "array"
+    },
+    "active_rules": {
+      "description": "Extensible dynamic rules and constraints enabled for this scenario.",
+      "items": {
+        "$ref": "#/$defs/RuleConfig"
+      },
+      "title": "Active Rules",
+      "type": "array"
+    }
+  },
+  "required": [
+    "scenario_name",
+    "route_topology",
+    "stations",
+    "fleet"
+  ],
+  "title": "Scenario",
+  "type": "object"
+}

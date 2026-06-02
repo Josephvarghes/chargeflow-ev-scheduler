@@ -1,0 +1,109 @@
+{
+  "scenario_name": "Scenario 1 - Even Spacing Simulation",
+  "weights": {
+    "weight_individual": 1.0,
+    "weight_operator": 1.0,
+    "weight_overall": 1.0
+  },
+  "physical_constants": {
+    "battery_max_range_km": 240.0,
+    "charging_duration_minutes": 25.0,
+    "bus_velocity_km_h": 60.0
+  },
+  "route_topology": [
+    {
+      "from_stop": "Bengaluru",
+      "to_stop": "A",
+      "distance_km": 100.0
+    },
+    {
+      "from_stop": "A",
+      "to_stop": "B",
+      "distance_km": 120.0
+    },
+    {
+      "from_stop": "B",
+      "to_stop": "C",
+      "distance_km": 100.0
+    },
+    {
+      "from_stop": "C",
+      "to_stop": "D",
+      "distance_km": 120.0
+    },
+    {
+      "from_stop": "D",
+      "to_stop": "Kochi",
+      "distance_km": 100.0
+    }
+  ],
+  "stations": [
+    {
+      "name": "Bengaluru",
+      "charger_capacity": 9999,
+      "is_endpoint": true
+    },
+    {
+      "name": "A",
+      "charger_capacity": 1,
+      "is_endpoint": false
+    },
+    {
+      "name": "B",
+      "charger_capacity": 1,
+      "is_endpoint": false
+    },
+    {
+      "name": "C",
+      "charger_capacity": 1,
+      "is_endpoint": false
+    },
+    {
+      "name": "D",
+      "charger_capacity": 1,
+      "is_endpoint": false
+    },
+    {
+      "name": "Kochi",
+      "charger_capacity": 9999,
+      "is_endpoint": true
+    }
+  ],
+  "fleet": [
+    {
+      "id": "bus_1",
+      "operator": "kpn",
+      "direction": "Bengaluru->Kochi",
+      "departure_time": "19:00"
+    },
+    {
+      "id": "bus_2",
+      "operator": "freshbus",
+      "direction": "Kochi->Bengaluru",
+      "departure_time": "19:15"
+    },
+    {
+      "id": "bus_3",
+      "operator": "flixbus",
+      "direction": "Bengaluru->Kochi",
+      "departure_time": "19:30"
+    },
+    {
+      "id": "bus_4",
+      "operator": "kpn",
+      "direction": "Kochi->Bengaluru",
+      "departure_time": "19:45"
+    }
+  ],
+  "active_rules": [
+    {
+      "rule_id": "time_of_day_electricity_cost",
+      "enabled": true,
+      "parameters": {
+        "peak_hours": ["18:00-22:00"],
+        "peak_rate_multiplier": 1.5,
+        "standard_rate_per_kwh": 6.5
+      }
+    }
+  ]
+}
